@@ -12,13 +12,19 @@ export const writeMs = new Trend("app_write_ms", true);
 export const appErrors = new Rate("app_errors");
 export const conflicts = new Counter("app_conflicts");
 export const status5xx = new Counter("app_5xx");
+// 断られた(流量の上限など)。AWS では API Gateway や Lambda の上限で返る
+export const status429 = new Counter("app_429");
+
+// AWS に向けるとき: 利用者の ID → アクセストークン(TOKENS のファイル)。無ければ開発用ヘッダーで名乗る
+const TOKENS = __ENV.TOKENS ? JSON.parse(open(__ENV.TOKENS)) : null;
 
 // 仕様どおりの 409(衝突)は通信の失敗に数えない
 http.setResponseCallback(http.expectedStatuses({ min: 200, max: 299 }, 409));
 
 function options(user, route) {
   const headers = { "content-type": "application/json" };
-  if (user) headers["x-dev-user-id"] = user;
+  if (user && TOKENS) headers.authorization = `Bearer ${TOKENS[user]}`;
+  else if (user) headers["x-dev-user-id"] = user;
   return { headers, tags: { name: route }, timeout: "35s" };
 }
 
@@ -28,6 +34,7 @@ function record(method, route, res) {
   appErrors.add(!ok);
   if (res.status === 409) conflicts.add(1);
   if (res.status >= 500) status5xx.add(1);
+  if (res.status === 429) status429.add(1);
 }
 
 /** API を呼んで記録する。route は集計用の名前(ID を含めない) */

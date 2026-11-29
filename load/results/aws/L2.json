@@ -1,0 +1,45 @@
+{
+  "measuredAt": "2026-11-29T05:49:05.511Z",
+  "settings": {
+    "users": 100,
+    "seconds": 300,
+    "apiThrottle": "毎秒 50(瞬間 100)",
+    "lambdaAccountConcurrency": 10
+  },
+  "requests": {
+    "count": 29998,
+    "perSecond": 94.94263921211919
+  },
+  "read": {
+    "avg": 290.25803332379365,
+    "min": 20.56179,
+    "med": 134.1012,
+    "p(90)": 782.8130642000007,
+    "p(95)": 1096.9971845999996,
+    "p(99)": 1700.6022620800002,
+    "max": 5228.546263,
+    "count": 27045
+  },
+  "write": {
+    "max": 1780.969877,
+    "count": 2953,
+    "avg": 266.44362055333437,
+    "min": 22.256326,
+    "med": 125.652149,
+    "p(90)": 680.1184572,
+    "p(95)": 974.3781558000006,
+    "p(99)": 1527.3178649600002
+  },
+  "errorRate": 0.5674378291886125,
+  "status429": 14299,
+  "status5xx": 2723,
+  "lambda": {
+    "maxConcurrent": 10,
+    "throttles": 2334
+  },
+  "pass": {
+    "errorsUnder1Percent": false,
+    "readP95Under500ms": false,
+    "writeP95Under1s": true
+  }
+}

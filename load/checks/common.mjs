@@ -22,12 +22,22 @@ export function openDb() {
   return lib.DynamoDBDocumentClient.from(client);
 }
 
+/**
+ * AWS の API に向けるとき(aws-l2.mjs)。api は API の場所、tokens は利用者の ID → アクセストークン。
+ * 使わなければ、手元の専用 API に開発用ヘッダーで名乗る(run.mjs)
+ */
+let remote = null;
+export function useRemote(r) {
+  remote = r;
+}
+
 export async function call(user, method, path, body, timeoutMs = 300_000) {
   const headers = { "content-type": "application/json" };
-  if (user) headers["x-dev-user-id"] = user;
+  if (user && remote) headers.authorization = `Bearer ${remote.tokens.get(user)}`;
+  else if (user) headers["x-dev-user-id"] = user;
   const began = performance.now();
   try {
-    const res = await fetch(API + path, {
+    const res = await fetch((remote?.api ?? API) + path, {
       method,
       headers,
       signal: AbortSignal.timeout(timeoutMs),
@@ -49,7 +59,17 @@ export async function call(user, method, path, body, timeoutMs = 300_000) {
 }
 
 export async function must(user, method, path, body) {
-  const res = await call(user, method, path, body);
+  let res = await call(user, method, path, body);
+  // AWS に向けた準備のときだけ: 混んで断られたら(Lambda の同時に動ける数の上限など)、待って送り直す。
+  // 準備は測る対象ではない。測る本番(k6)では送り直さない
+  for (
+    let attempt = 0;
+    remote && (res.status === 503 || res.status === 429) && attempt < 8;
+    attempt++
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** Math.min(attempt, 4)));
+    res = await call(user, method, path, body);
+  }
   if (res.status >= 300 || res.status === 0) {
     throw new Error(`${method} ${path} → ${res.status} ${JSON.stringify(res.data)}`);
   }
@@ -65,11 +85,13 @@ export async function inBatches(list, size, run) {
 }
 
 let serial = 0;
-/** members 人のメンバーがいる旅を、API を通して作る */
-export async function seedTrip(members) {
+/** members 人のメンバーがいる旅を、API を通して作る。ids を渡せば、その利用者で作る(AWS では Cognito の利用者) */
+export async function seedTrip(members, given) {
   serial += 1;
-  const ids = Array.from({ length: members }, (_, i) => `t${serial}u${i}`);
-  await inBatches(ids, 10, (id) => must(id, "PUT", "/me", { displayName: `利用者${id}` }));
+  const ids = given ?? Array.from({ length: members }, (_, i) => `t${serial}u${i}`);
+  // 表示名は 20 文字まで。AWS では ID が Cognito の長い ID になるので、ID ではなく番号で付ける
+  const names = new Map(ids.map((id, i) => [id, `利用者${serial}-${i}`]));
+  await inBatches(ids, 10, (id) => must(id, "PUT", "/me", { displayName: names.get(id) }));
   const made = await must(ids[0], "POST", "/trips", {
     title: `負荷試験の旅${serial}`,
     startDate: "2027-04-01",

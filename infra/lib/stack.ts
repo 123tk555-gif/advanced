@@ -68,6 +68,11 @@ function apiCode(entry: string): lambda.Code {
 export interface TriTriStackProps extends StackProps {
   /** 予算の通知(アカウント全体で月 5 ドル)の送り先。無ければ予算の通知は作らない */
   budgetEmail?: string;
+  /**
+   * prod: 本番(既定)。load: 負荷試験用。測り終えたら丸ごと消せるようにし、画面は作らず、
+   * 試験用の利用者のトークンを手元から取る入口を足す。API の流量の上限などは本番と同じ
+   */
+  variant?: "prod" | "load";
 }
 
 /**
@@ -78,16 +83,19 @@ export interface TriTriStackProps extends StackProps {
 export class TriTriStack extends Stack {
   constructor(scope: Construct, id: string, props: TriTriStackProps = {}) {
     super(scope, id, props);
+    const isLoad = props.variant === "load";
+    // 本番は消すと戻せないので残す。負荷試験用は測り終えたら丸ごと消す
+    const keep = isLoad ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN;
 
     // ---- データ ----
-    // 旅のデータ。消すと戻せないので、スタックを消しても残し、復元用のバックアップも取る
+    // 旅のデータ。本番はスタックを消しても残し、復元用のバックアップも取る
     const main = new dynamodb.Table(this, "Main", {
       partitionKey: { name: "PK", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "SK", type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
-      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
-      deletionProtection: true,
-      removalPolicy: RemovalPolicy.RETAIN,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: !isLoad },
+      deletionProtection: !isLoad,
+      removalPolicy: keep,
     });
     main.addGlobalSecondaryIndex({
       indexName: "GSI1",
@@ -127,8 +135,8 @@ export class TriTriStack extends Stack {
           "Tri-Tri の確認コードは {####} です。画面に入れて、メールアドレスの確認を終えてください。心当たりがなければ、このメールは捨ててください。",
         emailStyle: cognito.VerificationEmailStyle.CODE,
       },
-      deletionProtection: true,
-      removalPolicy: RemovalPolicy.RETAIN,
+      deletionProtection: !isLoad,
+      removalPolicy: keep,
     });
     const client = userPool.addClient("Web", {
       generateSecret: false,
@@ -140,49 +148,22 @@ export class TriTriStack extends Stack {
       idTokenValidity: Duration.hours(1),
       refreshTokenValidity: Duration.days(30),
     });
+    // 負荷試験用だけ: 試験用の利用者のトークンを、手元から管理者の権限で取る入口(SRP を k6 で扱えないため)
+    const loadClient = isLoad
+      ? userPool.addClient("LoadTest", {
+          generateSecret: false,
+          authFlows: { adminUserPassword: true },
+          accessTokenValidity: Duration.hours(1),
+          idTokenValidity: Duration.hours(1),
+        })
+      : null;
 
-    // ---- 画面の配信 ----
-    const site = new s3.Bucket(this, "Site", {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      enforceSSL: true,
-      removalPolicy: RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
-    const headers = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
-      securityHeadersBehavior: {
-        strictTransportSecurity: {
-          accessControlMaxAge: Duration.days(730),
-          includeSubdomains: true,
-          override: true,
-        },
-        contentTypeOptions: { override: true },
-        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
-        referrerPolicy: {
-          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-          override: true,
-        },
-      },
-    });
-    const distribution = new cloudfront.Distribution(this, "Cdn", {
-      defaultRootObject: "index.html",
-      defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(site),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-        responseHeadersPolicy: headers,
-      },
-      // 画面の中の URL(/trips/… など)はファイルが無いので、index.html を返して画面側で開く
-      errorResponses: [403, 404].map((httpStatus) => ({
-        httpStatus,
-        responseHttpStatus: 200,
-        responsePagePath: "/index.html",
-        ttl: Duration.seconds(0),
-      })),
-      priceClass: cloudfront.PriceClass.PRICE_CLASS_200,
-      httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
-    });
-    const webOrigin = `https://${distribution.distributionDomainName}`;
+    // ---- 画面の配信(本番だけ。負荷試験は API だけを測る) ----
+    const web = isLoad ? null : this.website();
+    // 負荷試験用は画面が無いので、CORS と WebSocket の Origin には使われない名前を入れる
+    const webOrigin = web
+      ? `https://${web.distribution.distributionDomainName}`
+      : "https://load-test.invalid";
 
     // ---- リアルタイム更新(WebSocket) ----
     const wsApi = new apigw.WebSocketApi(this, "Ws");
@@ -249,14 +230,21 @@ export class TriTriStack extends Stack {
     const apiStage = httpApi.addStage("DefaultStage", {
       stageName: "$default",
       autoDeploy: true,
-      // 使いすぎを防ぐ上限(課題の規模なら十分)
-      throttle: { rateLimit: 50, burstLimit: 100 },
+      // 使いすぎを防ぐ上限。100 人が 1 秒に 1 回操作しても断らない値にする
+      // (2026-11-29 の AWS での L2 で、毎秒 50 では約半分を断った)。
+      // ただし実際の上限は、アカウントの Lambda の同時に動ける数でも決まる
+      throttle: { rateLimit: 200, burstLimit: 400 },
     });
     const apiIntegration = new integrations.HttpLambdaIntegration("ApiIntegration", apiFn);
     const jwt = new authorizers.HttpJwtAuthorizer(
       "Cognito",
       `https://cognito-idp.${this.region}.amazonaws.com/${userPool.userPoolId}`,
-      { jwtAudience: [client.userPoolClientId] },
+      {
+        jwtAudience: [
+          client.userPoolClientId,
+          ...(loadClient ? [loadClient.userPoolClientId] : []),
+        ],
+      },
     );
     // ANY にすると、ブラウザの下見(OPTIONS)まで JWT の確認に回って 401 になる。
     // 使う種類だけを並べ、OPTIONS は上の corsPreflight で API Gateway に答えさせる
@@ -280,7 +268,7 @@ export class TriTriStack extends Stack {
     });
 
     // ---- 予算の通知 ----
-    if (props.budgetEmail) {
+    if (props.budgetEmail && !isLoad) {
       const to = [{ address: props.budgetEmail, subscriptionType: "EMAIL" }];
       new budgets.CfnBudget(this, "Budget", {
         budget: {
@@ -315,12 +303,60 @@ export class TriTriStack extends Stack {
     }
 
     // ---- 画面を作るのに要る値 ----
-    new CfnOutput(this, "SiteUrl", { value: webOrigin });
+    if (web) new CfnOutput(this, "SiteUrl", { value: webOrigin });
     new CfnOutput(this, "ApiUrl", { value: apiStage.url.replace(/\/$/, "") });
     new CfnOutput(this, "WsUrl", { value: wsStage.url });
     new CfnOutput(this, "UserPoolId", { value: userPool.userPoolId });
     new CfnOutput(this, "UserPoolClientId", { value: client.userPoolClientId });
-    new CfnOutput(this, "SiteBucket", { value: site.bucketName });
-    new CfnOutput(this, "DistributionId", { value: distribution.distributionId });
+    if (web) {
+      new CfnOutput(this, "SiteBucket", { value: web.site.bucketName });
+      new CfnOutput(this, "DistributionId", { value: web.distribution.distributionId });
+    }
+    if (loadClient) new CfnOutput(this, "LoadClientId", { value: loadClient.userPoolClientId });
+  }
+
+  /** 画面の配信(S3 は非公開、CloudFront からだけ読める) */
+  private website() {
+    const site = new s3.Bucket(this, "Site", {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      removalPolicy: RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+    const headers = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
+      securityHeadersBehavior: {
+        strictTransportSecurity: {
+          accessControlMaxAge: Duration.days(730),
+          includeSubdomains: true,
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+        referrerPolicy: {
+          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true,
+        },
+      },
+    });
+    const distribution = new cloudfront.Distribution(this, "Cdn", {
+      defaultRootObject: "index.html",
+      defaultBehavior: {
+        origin: origins.S3BucketOrigin.withOriginAccessControl(site),
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        responseHeadersPolicy: headers,
+      },
+      // 画面の中の URL(/trips/… など)はファイルが無いので、index.html を返して画面側で開く
+      errorResponses: [403, 404].map((httpStatus) => ({
+        httpStatus,
+        responseHttpStatus: 200,
+        responsePagePath: "/index.html",
+        ttl: Duration.seconds(0),
+      })),
+      priceClass: cloudfront.PriceClass.PRICE_CLASS_200,
+      httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
+    });
+    return { site, distribution };
   }
 }
