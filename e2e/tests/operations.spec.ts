@@ -304,6 +304,30 @@ test.describe("旅の設定", () => {
     await expect(guestLink).toHaveAccessibleName(/抜ける/);
   });
 
+  test("スマートフォンでも、お知らせが出ている間に、いちばん下のボタンが隠れず押せる", async ({
+    browser,
+  }) => {
+    const page = await openAs(browser, "たろう");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await createTrip(page, "お知らせの旅");
+    await page.getByRole("link", { name: /^旅の設定/ }).click();
+    const toast = page.locator(".toast").first();
+    await expect(toast).toBeVisible();
+    const button = page.getByRole("button", { name: "この旅を削除する" });
+    await button.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // お知らせと重ならない(いちばん下までスクロールすれば、お知らせの上に出る)
+    const b = await button.boundingBox();
+    const area = await page.locator(".toast-area").boundingBox();
+    expect(b && area && b.y + b.height <= area.y).toBe(true);
+    // 重なっていても押せる(お知らせが押下を受け取らない)。trial は押さずに確かめるだけ
+    await page.locator(".toast-area").evaluate((el) => {
+      el.style.bottom = "0";
+      el.style.height = "100vh";
+    });
+    await button.click({ trial: true, timeout: 3000 });
+  });
+
   test("旅の情報を変えると、一覧にも出る", async ({ browser }) => {
     const page = await openAs(browser, "たろう");
     await createTrip(page, "変更前の旅");

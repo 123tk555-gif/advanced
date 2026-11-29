@@ -229,6 +229,8 @@ main {
   max-width: 1200px;
   margin: 0 auto;
   padding: 16px;
+  /* 画面の下のお知らせ(.toast-area)の分を空け、いちばん下までスクロールすればボタンが隠れないようにする */
+  padding-bottom: 160px;
 }
 main.narrow {
   max-width: 560px;
@@ -905,6 +907,8 @@ dialog::backdrop {
 
 /* ---- お知らせ ---- */
 .toast-area {
+  /* お知らせは文字だけ。重なっていても、下のボタンを押せるようにする */
+  pointer-events: none;
   position: fixed;
   left: 50%;
   bottom: 16px;
