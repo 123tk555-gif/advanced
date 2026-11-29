@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { removeDistLink } from "./remove-dist-link.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -87,6 +88,8 @@ if (!existsSync(join(dist, "index.html"))) {
   console.error(`画面のファイルが見つかりません: ${dist}`);
   process.exit(1);
 }
+// ビルドが作った web/dist の近道は使わない(上げるのは .output/public から)。残すと検査や開発用サーバーがつまずく
+if (removeDistLink(join(root, "web")) === "removed") console.log("web/dist の近道を片付けました");
 
 // 4. 上げる。名前に版の入ったファイル(_nuxt)は長く控え、HTML は毎回確かめさせる
 const bucket = `s3://${outputs.SiteBucket}`;
