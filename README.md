@@ -86,3 +86,4 @@ corepack pnpm --filter @tritri/infra smoke --profile <プロファイル>       
 - [要件定義書](docs/要件定義書.md)・[データ設計](docs/データ設計.md)・[画面一覧](docs/画面一覧.md)
 - [テスト計画書](docs/テスト計画書.md)・[テスト結果報告書](docs/テスト結果報告書.md)
 - [Google マップの設定](docs/Googleマップの設定.md)
+- [デモ手順](docs/デモ手順.md)(講師に見せるときの手順)
