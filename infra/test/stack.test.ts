@@ -7,7 +7,7 @@ import { TriTriStack } from "../lib/stack.js";
  * 作る AWS の資源の形を確かめる(テンプレートを作るだけで、AWS にはつながない)。
  * Lambda のまとめ(esbuild)も走るので、少し時間がかかる。
  */
-function synth(props: { budgetEmail?: string } = {}) {
+function synth(props: { budgetEmail?: string; variant?: "prod" | "load" } = {}) {
   const app = new App();
   const stack = new TriTriStack(app, "TriTriTest", {
     env: { account: "123456789012", region: "ap-northeast-1" },
@@ -141,6 +141,15 @@ describe("HTTP API", () => {
       }),
     });
   });
+
+  it("上限は、100 人が使う量(L2: 毎秒約 100 回)を断らない(2026-11-29 の AWS での L2 で、毎秒 50 では約半分を断った)", () => {
+    const stage = resourcesOf("AWS::ApiGatewayV2::Stage").find(
+      (s) => s.Properties.StageName === "$default",
+    );
+    const settings = stage?.Properties.DefaultRouteSettings;
+    expect(settings.ThrottlingRateLimit).toBeGreaterThanOrEqual(150);
+    expect(settings.ThrottlingBurstLimit).toBeGreaterThanOrEqual(settings.ThrottlingRateLimit);
+  });
 });
 
 describe("WebSocket API", () => {
@@ -262,5 +271,56 @@ describe("Lambda のコードのまとめ", () => {
       const mod = await import(pathToFileURL(join(out, "index.mjs")).href);
       expect(typeof mod.handler, entry).toBe("function");
     }
+  });
+});
+
+describe("負荷試験用の一式(variant: load)", () => {
+  let load: Template;
+  beforeAll(() => {
+    load = synth({ variant: "load" });
+  }, 300_000);
+  const ofType = (type: string) => Object.values(load.findResources(type));
+
+  it("測り終えたら丸ごと消せる(データ・利用者とも残さない)", () => {
+    for (const table of ofType("AWS::DynamoDB::Table")) {
+      expect(table.DeletionPolicy).toBe("Delete");
+      expect(table.Properties.DeletionProtectionEnabled).not.toBe(true);
+    }
+    const [pool] = ofType("AWS::Cognito::UserPool");
+    expect(pool?.DeletionPolicy).toBe("Delete");
+    expect(pool?.Properties.DeletionProtection).not.toBe("ACTIVE");
+  });
+
+  it("画面(S3・CloudFront)は作らない。予算の通知も作らない", () => {
+    expect(ofType("AWS::CloudFront::Distribution")).toHaveLength(0);
+    expect(ofType("AWS::S3::Bucket")).toHaveLength(0);
+    expect(ofType("AWS::Budgets::Budget")).toHaveLength(0);
+  });
+
+  it("試験用の利用者のトークンを手元から取る入口がある。JWT はどちらの入口のトークンも受け付ける", () => {
+    const clients = ofType("AWS::Cognito::UserPoolClient").map((c) => c.Properties);
+    expect(clients).toHaveLength(2);
+    expect(
+      clients.some((c) => c.ExplicitAuthFlows.includes("ALLOW_ADMIN_USER_PASSWORD_AUTH")),
+    ).toBe(true);
+    const [authorizer] = ofType("AWS::ApiGatewayV2::Authorizer");
+    expect(authorizer?.Properties.JwtConfiguration.Audience).toHaveLength(2);
+    const outputs = Object.keys(load.toJSON().Outputs ?? {});
+    for (const name of ["ApiUrl", "UserPoolId", "LoadClientId"]) expect(outputs).toContain(name);
+  });
+
+  it("API の流量の上限は本番と同じ(本番の設定のまま測る)", () => {
+    const stage = (tpl: Template) =>
+      Object.values(tpl.findResources("AWS::ApiGatewayV2::Stage")).find(
+        (s) => s.Properties.StageName === "$default",
+      )?.Properties.DefaultRouteSettings;
+    expect(stage(load)).toEqual(stage(t));
+  });
+
+  it("本番の一式には、手元からトークンを取る入口を作らない", () => {
+    const flows = resourcesOf("AWS::Cognito::UserPoolClient").flatMap(
+      (c) => c.Properties.ExplicitAuthFlows,
+    );
+    expect(flows).not.toContain("ALLOW_ADMIN_USER_PASSWORD_AUTH");
   });
 });

@@ -13,5 +13,14 @@ new TriTriStack(app, "TriTri", {
   ...(budgetEmail ? { budgetEmail } : {}),
   description: "Tri-Tri(みんなで作る旅のしおり)",
 });
+// 負荷試験用の一式(-c load=1 のときだけ。測り終えたら cdk destroy TriTriLoad で丸ごと消す)
+if (app.node.tryGetContext("load") === "1") {
+  const load = new TriTriStack(app, "TriTriLoad", {
+    env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: "ap-northeast-1" },
+    variant: "load",
+    description: "Tri-Tri の負荷試験用(測り終えたら消す)",
+  });
+  Tags.of(load).add("purpose", "load-test");
+}
 // 同じアカウントの別の資源(taskboard)と見分けられるように
 Tags.of(app).add("app", "tritri");
