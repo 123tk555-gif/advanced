@@ -24,9 +24,15 @@ const arg = (name, fallback) => {
 const profile = arg("profile");
 const USERS = Number(arg("users", "100"));
 const SECONDS = Number(arg("seconds", "300"));
+// 結果のファイル名(load/results/aws/<label>.json)。測り直しで前の結果を上書きしないように
+const LABEL = arg("label", "L2");
+if (!/^[A-Za-z0-9_-]+$/.test(LABEL)) {
+  console.error("--label は英数字・-・_ だけにしてください");
+  process.exit(2);
+}
 if (!profile) {
   console.error(
-    "使い方: node load/aws-l2.mjs --profile <プロファイル> [--users 100] [--seconds 300]",
+    "使い方: node load/aws-l2.mjs --profile <プロファイル> [--users 100] [--seconds 300] [--label L2]",
   );
   process.exit(2);
 }
@@ -51,6 +57,18 @@ const out = Object.fromEntries(stack.Stacks[0].Outputs.map((o) => [o.OutputKey, 
 for (const name of ["ApiUrl", "UserPoolId", "LoadClientId"]) {
   if (!out[name]) throw new Error(`TriTriLoad の出力 ${name} がありません`);
 }
+// そのときの上限(結果と一緒に残す)
+const account = await awsJson(["lambda", "get-account-settings"]);
+const apiId = new URL(out.ApiUrl).hostname.split(".")[0];
+const stages = await awsJson(["apigatewayv2", "get-stages", "--api-id", apiId]);
+const route = stages.Items.find((st) => st.StageName === "$default")?.DefaultRouteSettings ?? {};
+const limits = {
+  apiThrottle: `毎秒 ${route.ThrottlingRateLimit}(瞬間 ${route.ThrottlingBurstLimit})`,
+  lambdaAccountConcurrency: account.AccountLimit.ConcurrentExecutions,
+};
+console.log(
+  `上限: API ${limits.apiThrottle}、Lambda の同時に動ける数 ${limits.lambdaAccountConcurrency}`,
+);
 const resources = await awsJson([
   "cloudformation",
   "describe-stack-resources",
@@ -224,8 +242,7 @@ try {
     settings: {
       users: USERS,
       seconds: SECONDS,
-      apiThrottle: "毎秒 50(瞬間 100)",
-      lambdaAccountConcurrency: 10,
+      ...limits,
     },
     requests: { count: m("http_reqs").count, perSecond: m("http_reqs").rate },
     read: m("app_read_ms"),
@@ -243,7 +260,7 @@ try {
       writeP95Under1s: (m("app_write_ms")["p(95)"] ?? Infinity) < 1000,
     },
   };
-  writeFileSync(join(outDir, "L2.json"), `${JSON.stringify(result, null, 2)}\n`);
+  writeFileSync(join(outDir, `${LABEL}.json`), `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify(result, null, 2));
 } finally {
   // トークンは残さない

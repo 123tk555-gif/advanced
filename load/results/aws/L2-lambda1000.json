@@ -1,0 +1,91 @@
+{
+  "measuredAt": "2026-12-05T09:34:31.169Z",
+  "settings": {
+    "users": 100,
+    "seconds": 300,
+    "apiThrottle": "毎秒 200(瞬間 400)",
+    "lambdaAccountConcurrency": 1000
+  },
+  "requests": {
+    "count": 15248,
+    "perSecond": 46.3088009353111
+  },
+  "read": {
+    "min": 69.93837,
+    "med": 1348.754212,
+    "p(90)": 3996.25427,
+    "p(95)": 5152.812997,
+    "p(99)": 10776.260958399997,
+    "max": 30791.3495,
+    "count": 13661,
+    "avg": 1976.4701584000459
+  },
+  "write": {
+    "p(99)": 8712.781113639938,
+    "max": 13151.135374,
+    "count": 1587,
+    "avg": 1854.0740175362337,
+    "min": 96.77645,
+    "med": 1279.660791,
+    "p(90)": 3884.3818836,
+    "p(95)": 4825.631708899995
+  },
+  "errorRate": 0,
+  "status429": 0,
+  "status5xx": 0,
+  "lambda": {
+    "maxConcurrent": 25,
+    "throttles": 0
+  },
+  "pass": {
+    "errorsUnder1Percent": true,
+    "readP95Under500ms": false,
+    "writeP95Under1s": false
+  },
+  "server": {
+    "note": "AWS 側の記録(CloudWatch)。k6 の応答時間は手元の PC から AWS までの往復を含む",
+    "apiGatewayLatencyMs": {
+      "p50": 36.4,
+      "p95": 61.7
+    },
+    "integrationLatencyMs": {
+      "p50": 35.8,
+      "p95": 60.6
+    },
+    "lambdaDurationMsPerMinute": [
+      {
+        "p50": 27,
+        "p95": 82,
+        "p99": 132
+      },
+      {
+        "p50": 26,
+        "p95": 75,
+        "p99": 122
+      },
+      {
+        "p50": 24,
+        "p95": 47,
+        "p99": 112
+      },
+      {
+        "p50": 24,
+        "p95": 51,
+        "p99": 109
+      },
+      {
+        "p50": 24,
+        "p95": 49,
+        "p99": 107
+      },
+      {
+        "p50": 24,
+        "p95": 52,
+        "p99": 110
+      }
+    ],
+    "serverPass": {
+      "readWriteP95Under500ms": true
+    }
+  }
+}
