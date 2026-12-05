@@ -1,0 +1,163 @@
+[
+  {
+    "id": "GHSA-ghv9-86vm-4v8m",
+    "package": "cross-spawn",
+    "severity": "critical",
+    "until": "2026-12-19",
+    "reason": "Nuxt の開発用の道具(@nuxt/devtools)の中の部品。本番の画面にも Lambda にも入らない。直った版(7.1.1)は公開から 2 週間たっていない"
+  },
+  {
+    "id": "GHSA-m6qr-m48x-3xhh",
+    "package": "cross-spawn",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt の開発用の道具(@nuxt/devtools)の中の部品。本番の画面にも Lambda にも入らない。直った版(7.1.1)は公開から 2 週間たっていない"
+  },
+  {
+    "id": "GHSA-w3gc-668g-rf8f",
+    "package": "cross-spawn",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt の開発用の道具(@nuxt/devtools)の中の部品。本番の画面にも Lambda にも入らない。直った版(7.1.1)は公開から 2 週間たっていない"
+  },
+  {
+    "id": "GHSA-25mm-r35j-6hgm",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-3wwj-8j6r-q339",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-4pf9-5fpx-xmr6",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-6wwr-g865-f46r",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-72fp-85cc-g945",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-7c32-79xj-j3jp",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-9239-v992-p74f",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-98v3-7xjr-fg83",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-9hmx-4f52-v64x",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-ffhw-4r4q-5cwv",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-gvrf-jx37-rjv5",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-hqgx-p3r3-2cfg",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-jmj2-9c5q-vw73",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-mhqm-9wj8-w7r4",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-mpg7-vg3p-wc3m",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-ph3c-p786-j4rp",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-qv2w-fc3h-pm27",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-rgjp-p5j7-w36x",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-wpwg-r92p-fjjh",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  },
+  {
+    "id": "GHSA-xm6h-2993-3ch9",
+    "package": "tar",
+    "severity": "high",
+    "until": "2026-12-19",
+    "reason": "Nuxt のビルド用の道具(@vercel/nft → node-pre-gyp)の中の部品。本番の画面にも Lambda にも入らない。直った版(8 系)は公開から 2 週間たっておらず、7 → 8 と大きく変わる"
+  }
+]
